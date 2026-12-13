@@ -21,6 +21,27 @@ function M.run(cmd, callback, opts)
 	local stdout = {}
 	local stderr = {}
 
+	local on_exit = function(_, code)
+		local output = table.concat(stdout, "\n")
+		if code == 0 then
+			callback(nil, output, code)
+		elseif code == 3 and opts.json and output:match("%S") then
+			-- v3 partial failure: the run is valid, per-item problems ride in
+			-- the output's `errors` array; deliver it like a success
+			callback(nil, output, code)
+		else
+			local err_msg = table.concat(stderr, "\n")
+			if err_msg == "" then
+				if code == 3 then
+					err_msg = "Some items failed (exit 3)"
+				else
+					err_msg = string.format("Process exited with code %d", code)
+				end
+			end
+			callback(err_msg, nil, code)
+		end
+	end
+
 	local job_opts = {
 		stdout_buffered = true,
 		stderr_buffered = true,
@@ -34,18 +55,7 @@ function M.run(cmd, callback, opts)
 				vim.list_extend(stderr, data)
 			end
 		end,
-		on_exit = function(_, code)
-			if code == 0 then
-				local output = table.concat(stdout, "\n")
-				callback(nil, output)
-			else
-				local err_msg = table.concat(stderr, "\n")
-				if err_msg == "" then
-					err_msg = string.format("Process exited with code %d", code)
-				end
-				callback(err_msg, nil)
-			end
-		end,
+		on_exit = on_exit,
 	}
 
 	local job_id = vim.fn.jobstart(cmd, job_opts)

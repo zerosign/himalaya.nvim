@@ -22,11 +22,6 @@ local function build_envelope_args(subcommand, opts)
 		table.insert(args, tostring(opts.page_size))
 	end
 
-	if opts.max_width then
-		table.insert(args, "-w")
-		table.insert(args, tostring(opts.max_width))
-	end
-
 	if opts.recipient then
 		table.insert(args, "-r")
 	end
@@ -42,6 +37,27 @@ local function build_envelope_args(subcommand, opts)
 	return args
 end
 
+local function extract_envelopes(data)
+	local envelopes = {}
+	if data and type(data.envelopes) == "table" then
+		envelopes = data.envelopes
+	elseif type(data) == "table" and #data > 0 then
+		envelopes = data
+	end
+	return envelopes
+end
+
+local function envelope_meta(data)
+	if type(data) ~= "table" then
+		return nil
+	end
+	return {
+		errors = data.errors,
+		total = data.total,
+		next_page = data.nextPage,
+	}
+end
+
 function M.list(opts, callback)
 	opts = opts or {}
 	local args = build_envelope_args("list", opts)
@@ -52,14 +68,7 @@ function M.list(opts, callback)
 			return
 		end
 
-		local envelopes = {}
-		if data and type(data.envelopes) == "table" then
-			envelopes = data.envelopes
-		elseif type(data) == "table" and #data > 0 then
-			envelopes = data
-		end
-
-		callback(nil, envelopes)
+		callback(nil, extract_envelopes(data), envelope_meta(data))
 	end, { account = opts.account })
 end
 
@@ -73,14 +82,7 @@ function M.search(opts, callback)
 			return
 		end
 
-		local envelopes = {}
-		if data and type(data.envelopes) == "table" then
-			envelopes = data.envelopes
-		elseif type(data) == "table" and #data > 0 then
-			envelopes = data
-		end
-
-		callback(nil, envelopes)
+		callback(nil, extract_envelopes(data), envelope_meta(data))
 	end, { account = opts.account })
 end
 

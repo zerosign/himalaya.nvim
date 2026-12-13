@@ -298,14 +298,14 @@ function M.search()
 			mailbox = state.current_folder,
 			query = query,
 			account = state.current_account,
-		}, function(err, envelopes)
+		}, function(err, envelopes, meta)
 			layout.hide_spinner()
 			if err then
 				vim.notify("Search failed: " .. tostring(err), vim.log.levels.ERROR)
 				return
 			end
 
-			envelope_list.render(state.main, envelopes)
+			envelope_list.render(state.main, envelopes, meta)
 			layout.update_page_footer()
 			vim.notify(string.format("Found %d matching emails", #envelopes), vim.log.levels.INFO)
 		end)

@@ -23,7 +23,7 @@ local function reload_emails(silent)
 
 	local cache = require("himalaya.cache")
 	local height = vim.api.nvim_win_get_height(vim.api.nvim_get_current_win())
-	envelope.list({ folder = state.current_folder, page_size = height, account = state.current_account }, function(err, data)
+	envelope.list({ folder = state.current_folder, page_size = height, account = state.current_account }, function(err, data, meta)
 		if err then
 			layout.hide_spinner()
 			vim.notify("Failed to load emails: " .. err, vim.log.levels.ERROR)
@@ -31,8 +31,9 @@ local function reload_emails(silent)
 		end
 
 		cache.set_envelopes(state.current_folder, state.current_page, data)
-		envelope_list.render(state.main, data)
+		envelope_list.render(state.main, data, meta)
 		layout.hide_spinner()
+		layout.update_page_footer()
 	end)
 end
 

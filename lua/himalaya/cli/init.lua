@@ -50,7 +50,7 @@ function M.run_json(args, callback, opts)
 	opts = opts or {}
 	opts.json = true
 
-	M.run(args, function(err, output)
+	M.run(args, function(err, output, code)
 		if err then
 			callback(err, nil)
 			return
@@ -87,6 +87,20 @@ function M.run_json(args, callback, opts)
 		end
 
 		data = clean_nil(data)
+
+		-- v3 reports per-item failures in the payload itself (and exits 3);
+		-- the array, not the exit code, is the canonical signal
+		if type(data) == "table" and type(data.errors) == "table" and #data.errors > 0 then
+			local first = data.errors[1]
+			local detail = type(first) == "table" and (first.error or first.code or "") or tostring(first)
+			vim.schedule(function()
+				vim.notify(
+					string.format("himalaya: %d item(s) failed (first: %s)", #data.errors, detail),
+					vim.log.levels.WARN
+				)
+			end)
+		end
+
 		callback(nil, data)
 	end, opts)
 end

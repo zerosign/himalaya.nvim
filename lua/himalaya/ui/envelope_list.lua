@@ -26,15 +26,25 @@ local function has_flag(flags, target)
 	return false
 end
 
-function M.render(bufnr, envelopes)
+function M.render(bufnr, envelopes, meta)
 	vim.bo[bufnr].modifiable = true
 	vim.bo[bufnr].filetype = "himalaya-envelope-listing"
 
 	state.current_envelopes = envelopes or {}
+	state.current_total = meta and meta.total or nil
+	state.current_errors = meta and meta.errors or nil
 
-	-- Handle empty envelope list
-	if not envelopes or #envelopes == 0 then
-		vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "No emails in this mailbox" })
+	-- Empty view: name the per-item errors too, v3 lists them beside the
+	-- envelopes rather than failing the whole command
+	if (not envelopes or #envelopes == 0) then
+		local lines = { "No emails in this mailbox" }
+		if state.current_errors and #state.current_errors > 0 then
+			lines = {}
+			for _, e in ipairs(state.current_errors) do
+				table.insert(lines, "! " .. tostring((type(e) == "table" and e.error) or e))
+			end
+		end
+		vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, lines)
 		vim.bo[bufnr].modifiable = false
 		vim.bo[bufnr].modified = false
 		state.current_envelope_count = 0
@@ -83,8 +93,8 @@ function M.render(bufnr, envelopes)
 		end
 		line:append(flag_symbol .. " ", flag_hl)
 
-		-- Attachment indicator
-		local has_attachment = env["has-attachment"] or env.has_attachment
+		-- Attachment indicator (v3 spells it hasAttachment)
+		local has_attachment = env.hasAttachment or env["has-attachment"] or env.has_attachment
 		if has_attachment then
 			line:append("@ ", "HimalayaAttachment")
 		else

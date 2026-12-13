@@ -38,7 +38,7 @@ function M.reload()
 
 	envelope.list(
 		{ folder = state.current_folder, page = state.current_page, page_size = main_height },
-		function(err, data)
+		function(err, data, meta)
 			if err then
 				layout.hide_spinner()
 				vim.notify("Failed to load emails: " .. err, vim.log.levels.ERROR)
@@ -46,7 +46,7 @@ function M.reload()
 			end
 
 			cache.set_envelopes(state.current_folder, state.current_page, data)
-			envelope_list.render(state.main, data)
+			envelope_list.render(state.main, data, meta)
 			layout.hide_spinner()
 			layout.update_page_footer()
 		end

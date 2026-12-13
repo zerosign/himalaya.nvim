@@ -1,20 +1,25 @@
 local M = {}
 
 -- Parse date string and return relative time
-function M.relative_date(date_str)
-	if not date_str or date_str == "" then
-		return "unknown"
-	end
-
-	-- Support ISO 8601 ("2026-09-03T01:10:53Z") or ("2026-09-03 01:10:53")
+-- Parse an RFC 3339 instant, returning the epoch seconds and whether the
+-- text carried an explicit offset (Z or +hh:mm). v3 emits date-time with an
+-- offset; without the adjustment the wall-clock parts would be read as local
+-- time and recent mail would show the wrong relative age.
+local function parse_instant(date_str)
 	local year, month, day, hour, min, sec =
 		date_str:match("(%d+)-(%d+)-(%d+)[T ](%d+):(%d+):?(%d*)")
-
 	if not year then
-		return "unknown"
+		return nil, false
 	end
 
-	local email_time = os.time({
+	local zone_neglect = function()
+		-- os.time reads the table as local time: this is the amount by which
+		-- it misreads a UTC wall clock (negative of the zone offset)
+		local now = os.time()
+		return os.difftime(os.time(os.date("!*t", now)), now)
+	end
+
+	local base = os.time({
 		year = tonumber(year),
 		month = tonumber(month),
 		day = tonumber(day),
@@ -22,6 +27,37 @@ function M.relative_date(date_str)
 		min = tonumber(min),
 		sec = tonumber(sec) or 0,
 	})
+
+	-- explicit Z: the parts are UTC, undo the local-zone assumption
+	if date_str:match("[Zz]$") then
+		return base - zone_neglect(), true
+	end
+
+	-- explicit +hh[:]mm / -hh[:]mm offset
+	local sign, off_h, off_m = date_str:match("([%+%-])(%d%d):?(%d%d)$")
+	if sign then
+		local offset = tonumber(off_h) * 3600 + tonumber(off_m or "0") * 60
+		if sign == "+" then
+			return base - offset - zone_neglect(), true
+		else
+			return base + offset - zone_neglect(), true
+		end
+	end
+
+	-- no marker at all: fall back to reading it as local time
+	return base, false
+end
+
+function M.relative_date(date_str)
+	if not date_str or date_str == "" then
+		return "unknown"
+	end
+
+	local email_time = parse_instant(date_str)
+
+	if not email_time then
+		return "unknown"
+	end
 
 	local now = os.time()
 	local diff = os.difftime(now, email_time)

@@ -60,7 +60,12 @@ function M.update_page_footer()
 
 		local win_width = vim.api.nvim_win_get_width(main_win)
 		local left_text = " Page " .. state.current_page .. " "
-		local right_text = " Total: " .. state.current_envelope_count .. " "
+		local right_text
+		if state.current_total and state.current_total > state.current_envelope_count then
+			right_text = " " .. state.current_envelope_count .. "/" .. state.current_total .. " "
+		else
+			right_text = " Total: " .. state.current_envelope_count .. " "
+		end
 
 		-- Calculate padding needed (account for border chars)
 		local padding_needed = win_width - vim.fn.strdisplaywidth(left_text) - vim.fn.strdisplaywidth(right_text)
