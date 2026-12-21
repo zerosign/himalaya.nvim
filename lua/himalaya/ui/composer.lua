@@ -190,7 +190,7 @@ function M.open(opts)
 			text = {
 				top = " Body ",
 				top_align = "left",
-				bottom = " [<C-s>] Send  [<C-d>] Draft  [<Esc>] Cancel  [<Tab>] Next Field ",
+				bottom = " [<C-s>] Send  [<C-d>] Save Draft  [<Esc>] Cancel  [<Tab>] Next Field ",
 				bottom_align = "center",
 			},
 		},
@@ -318,20 +318,47 @@ function M.open(opts)
 			end, { buffer = popup.bufnr, nowait = true })
 		end
 
-		-- <C-s> to send
+		-- <C-s> to send (with confirmation popup)
 		vim.keymap.set({ "n", "i" }, "<C-s>", function()
 			local form = get_form_data()
 			if not (form.to or form.cc or form.bcc) then
 				vim.notify("Recipient (To, Cc, or Bcc) is required", vim.log.levels.WARN)
 				return
 			end
-			vim.notify("Sending email...", vim.log.levels.INFO)
-			M.send_message(form, function(err)
-				if err then
-					vim.notify("Failed to send email: " .. tostring(err), vim.log.levels.ERROR)
-				else
-					vim.notify("Email sent successfully", vim.log.levels.INFO)
-					M.close()
+
+			local targets = {}
+			if form.to then
+				table.insert(targets, form.to)
+			end
+			if form.cc then
+				table.insert(targets, "Cc: " .. form.cc)
+			end
+			if form.bcc then
+				table.insert(targets, "Bcc: " .. form.bcc)
+			end
+			local prompt = string.format('Send to %s — "%s"?', table.concat(targets, ", "), form.subject or "(no subject)")
+
+			vim.ui.select({ "Send email", "Save to Drafts", "Cancel" }, { prompt = prompt }, function(choice)
+				if choice == "Send email" then
+					vim.notify("Sending email...", vim.log.levels.INFO)
+					M.send_message(form, function(err)
+						if err then
+							vim.notify("Failed to send email: " .. tostring(err), vim.log.levels.ERROR)
+						else
+							vim.notify("Email sent successfully", vim.log.levels.INFO)
+							M.close()
+						end
+					end)
+				elseif choice == "Save to Drafts" then
+					vim.notify("Saving draft...", vim.log.levels.INFO)
+					M.save_draft(form, function(err)
+						if err then
+							vim.notify("Failed to save draft: " .. tostring(err), vim.log.levels.ERROR)
+						else
+							vim.notify("Draft saved to Drafts", vim.log.levels.INFO)
+							M.close()
+						end
+					end)
 				end
 			end)
 		end, { buffer = popup.bufnr, nowait = true })
