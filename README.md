@@ -101,6 +101,8 @@ Default keybindings (all customizable via `config.keymaps`):
 | `[f` | `previous_folder` | Previous mailbox (supports count) |
 | `gF` | `folder_picker` | Open mailbox picker (`vim.ui.select`) |
 | `gA` | `account_picker` | Open account picker (`vim.ui.select`) |
+| `]a` | `next_account` | Switch to next account |
+| `[a` | `previous_account` | Switch to previous account |
 | `R` | `reload` | Reload current mailbox |
 | `]]` | `next_page` | Next page (supports count) |
 | `[[` | `previous_page` | Previous page (supports count) |
@@ -160,6 +162,8 @@ require("himalaya").setup({
       ["[f"] = "previous_folder",
       ["gF"] = "folder_picker",
       ["gA"] = "account_picker",
+      ["]a"] = "next_account",
+      ["[a"] = "previous_account",
       ["R"] = "reload",
       ["]]"] = "next_page",
       ["[["] = "previous_page",

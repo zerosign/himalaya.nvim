@@ -49,7 +49,7 @@ function M.open(title, keymap_config)
 			height = math.min(#lines, math.max(vim.o.lines - 4, 1)),
 		},
 		border = {
-			style = "rounded",
+			style = require("himalaya.config").get_border_style(),
 			text = {
 				top = " " .. title .. " ",
 				top_align = "center",
@@ -60,6 +60,10 @@ function M.open(title, keymap_config)
 		win_options = {
 			wrap = false,
 			cursorline = false,
+			number = false,
+			relativenumber = false,
+			signcolumn = "no",
+			colorcolumn = "",
 		},
 		zindex = 200,
 	})

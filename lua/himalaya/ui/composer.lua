@@ -118,6 +118,10 @@ function M.open(opts)
 		},
 		win_options = {
 			wrap = false,
+			number = false,
+			relativenumber = false,
+			signcolumn = "no",
+			colorcolumn = "",
 		},
 	})
 
@@ -133,6 +137,10 @@ function M.open(opts)
 		},
 		win_options = {
 			wrap = false,
+			number = false,
+			relativenumber = false,
+			signcolumn = "no",
+			colorcolumn = "",
 		},
 	})
 
@@ -148,6 +156,10 @@ function M.open(opts)
 		},
 		win_options = {
 			wrap = false,
+			number = false,
+			relativenumber = false,
+			signcolumn = "no",
+			colorcolumn = "",
 		},
 	})
 
@@ -162,6 +174,14 @@ function M.open(opts)
 				bottom = " [<C-s>] Send  [<C-d>] Draft  [<Esc>] Cancel  [<Tab>] Next Field ",
 				bottom_align = "center",
 			},
+		},
+		win_options = {
+			wrap = true,
+			linebreak = true,
+			number = false,
+			relativenumber = false,
+			signcolumn = "no",
+			colorcolumn = "",
 		},
 	})
 
@@ -260,6 +280,14 @@ function M.open(opts)
 		vim.keymap.set({ "n", "i" }, "<S-Tab>", function()
 			vim.api.nvim_set_current_win(prev_popup.winid)
 		end, { buffer = popup.bufnr, nowait = true })
+
+		-- Single-line header fields: suppress completion popup and advance on <CR>
+		if popup ~= body_popup then
+			vim.b[popup.bufnr].completion = false
+			vim.keymap.set("i", "<CR>", function()
+				vim.api.nvim_set_current_win(next_popup.winid)
+			end, { buffer = popup.bufnr, nowait = true })
+		end
 
 		-- <C-s> to send
 		vim.keymap.set({ "n", "i" }, "<C-s>", function()

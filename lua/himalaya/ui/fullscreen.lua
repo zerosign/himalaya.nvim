@@ -23,6 +23,10 @@ function M.create()
 	vim.wo[main_win].statuscolumn = ""
 	vim.wo[main_win].signcolumn = "no"
 	vim.wo[main_win].foldcolumn = "0"
+	vim.wo[main_win].colorcolumn = ""
+	vim.wo[main_win].number = false
+	vim.wo[main_win].relativenumber = false
+	vim.wo[main_win].wrap = false
 	vim.wo[main_win].cursorline = true
 
 	-- Create sidebar split on the left
@@ -37,6 +41,10 @@ function M.create()
 	vim.wo[sidebar_win].statuscolumn = ""
 	vim.wo[sidebar_win].signcolumn = "no"
 	vim.wo[sidebar_win].foldcolumn = "0"
+	vim.wo[sidebar_win].colorcolumn = ""
+	vim.wo[sidebar_win].number = false
+	vim.wo[sidebar_win].relativenumber = false
+	vim.wo[sidebar_win].wrap = false
 	vim.wo[sidebar_win].cursorline = true
 
 	-- Switch back to main window

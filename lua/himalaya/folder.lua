@@ -227,28 +227,30 @@ function M.picker()
 	end)
 end
 
--- Reload current folder
+-- Reload current folder (discovers active folder first when nil, e.g. on account switch)
 function M.reload()
 	layout.show_spinner("Reloading")
 
-	reload_folders(true)
+	if not state.current_folder then
+		folder_cli.list({ account = state.current_account }, function(err, data)
+			if err then
+				layout.hide_spinner()
+				vim.notify("Failed to reload folders: " .. tostring(err), vim.log.levels.ERROR)
+				return
+			end
 
-	-- Reload emails
-	if not state.main then
+			local cache = require("himalaya.cache")
+			cache.set_folders(data)
+			if state.sidebar then
+				folder_list.render(state.sidebar, data)
+			end
+			reload_emails(true)
+		end)
 		return
 	end
 
-	local height = vim.api.nvim_win_get_height(vim.api.nvim_get_current_win())
-	envelope.list({ folder = state.current_folder, page_size = height }, function(err, data)
-		if err then
-			layout.hide_spinner()
-			vim.notify("Failed to load emails: " .. err, vim.log.levels.ERROR)
-			return
-		end
-
-		envelope_list.render(state.main, data)
-		layout.hide_spinner()
-	end)
+	reload_folders(true)
+	reload_emails(true)
 end
 
 return M

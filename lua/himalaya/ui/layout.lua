@@ -25,7 +25,8 @@ function M.show_spinner(message)
 
 	-- Start spinner animation
 	spinner_index = 1
-	state.spinner_timer = vim.loop.new_timer()
+	local uv = vim.uv or vim.loop
+	state.spinner_timer = uv.new_timer()
 	state.spinner_timer:start(
 		0,
 		80,
@@ -78,6 +79,16 @@ function M.update_page_footer()
 	end
 end
 
+function M.update_titles()
+	if state.sidebar_popup then
+		local acct = state.current_account
+		local title = (acct and acct ~= "") and (" Folders [" .. acct .. "] ") or " Folders "
+		pcall(function()
+			state.sidebar_popup.border:set_text("top", title, "center")
+		end)
+	end
+end
+
 function M.create()
 	state.reset_ui()
 
@@ -95,6 +106,12 @@ function M.create()
 		},
 		win_options = {
 			cursorline = true,
+			wrap = false,
+			number = false,
+			relativenumber = false,
+			signcolumn = "no",
+			colorcolumn = "",
+			list = false,
 		},
 		zindex = 49,
 	})
@@ -111,6 +128,12 @@ function M.create()
 		},
 		win_options = {
 			cursorline = true,
+			wrap = false,
+			number = false,
+			relativenumber = false,
+			signcolumn = "no",
+			colorcolumn = "",
+			list = false,
 		},
 		zindex = 49,
 	})
@@ -127,6 +150,12 @@ function M.create()
 		},
 		win_options = {
 			cursorline = true,
+			wrap = true,
+			linebreak = true,
+			number = false,
+			relativenumber = false,
+			signcolumn = "no",
+			colorcolumn = "",
 		},
 		zindex = 49,
 	})
@@ -148,8 +177,9 @@ function M.create()
 	-- Mount first to get window dimensions
 	layout:mount()
 
-	-- Set filetype for sidebar
+	-- Set filetypes immediately so keymaps work during loading and on error
 	vim.bo[sidebar.bufnr].filetype = "himalaya-folder-listing"
+	vim.bo[main.bufnr].filetype = "himalaya-envelope-listing"
 	vim.bo[email.bufnr].filetype = "himalaya-email"
 
 	-- Get window height for main panel
@@ -172,6 +202,7 @@ function M.create()
 	state.main_popup = main
 	state.email = email.bufnr
 	state.email_popup = email
+	M.update_titles()
 
 	local cache = require("himalaya.cache")
 

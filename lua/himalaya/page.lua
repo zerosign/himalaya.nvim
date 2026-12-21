@@ -37,7 +37,12 @@ function M.reload()
 	layout.show_spinner("Loading page " .. state.current_page)
 
 	envelope.list(
-		{ folder = state.current_folder, page = state.current_page, page_size = main_height },
+		{
+			folder = state.current_folder,
+			page = state.current_page,
+			page_size = main_height,
+			account = state.current_account,
+		},
 		function(err, data, meta)
 			if err then
 				layout.hide_spinner()

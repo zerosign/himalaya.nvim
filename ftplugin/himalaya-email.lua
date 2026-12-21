@@ -4,6 +4,7 @@ local config = require("himalaya.config")
 local keymap_util = require("himalaya.utils.keymap")
 local email_mod = require("himalaya.email")
 local actions_mod = require("himalaya.actions")
+local account_mod = require("himalaya.account")
 local keymap_help = require("himalaya.ui.keymap_help")
 
 -- Define actions for email reading pane
@@ -14,6 +15,18 @@ local actions = {
 
 	close_email = function()
 		email_mod.close()
+	end,
+
+	account_picker = function()
+		account_mod.select()
+	end,
+
+	next_account = function()
+		account_mod.next()
+	end,
+
+	previous_account = function()
+		account_mod.previous()
 	end,
 
 	reply = function()

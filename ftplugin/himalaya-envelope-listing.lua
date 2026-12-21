@@ -56,6 +56,14 @@ local actions = {
 		account_mod.select()
 	end,
 
+	next_account = function()
+		account_mod.next()
+	end,
+
+	previous_account = function()
+		account_mod.previous()
+	end,
+
 	reload = function()
 		folder_mod.reload()
 	end,

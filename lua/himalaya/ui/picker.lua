@@ -27,9 +27,18 @@ function M.select_account(callback)
 		do_select(accounts, {
 			prompt = "Select account:",
 			format_item = function(item)
-				local def = item.default and " (default)" or ""
+				local current = require("himalaya.state").current_account
+				local is_current = (current ~= "" and item.name == current) or (current == "" and item.default)
+				local tags = {}
+				if is_current then
+					table.insert(tags, "current")
+				end
+				if item.default then
+					table.insert(tags, "default")
+				end
+				local tag_str = #tags > 0 and (" (" .. table.concat(tags, ", ") .. ")") or ""
 				local backends = item.backends and table.concat(item.backends, ", ") or ""
-				return string.format("%s%s [%s]", item.name, def, backends)
+				return string.format("%s%s [%s]", item.name, tag_str, backends)
 			end,
 		}, function(choice)
 			if choice then
