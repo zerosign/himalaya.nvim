@@ -31,6 +31,15 @@ function M.run(cmd, callback, opts)
 			callback(nil, output, code)
 		else
 			local err_msg = table.concat(stderr, "\n")
+			if err_msg == "" and output:match("%S") then
+				local ok, decoded = pcall(vim.json.decode, output)
+				if ok and type(decoded) == "table" and type(decoded.error) == "string" and decoded.error ~= "" then
+					err_msg = decoded.error
+					if type(decoded.sources) == "table" and type(decoded.sources[1]) == "string" and decoded.sources[1] ~= "" then
+						err_msg = err_msg .. ": " .. decoded.sources[1]
+					end
+				end
+			end
 			if err_msg == "" then
 				if code == 3 then
 					err_msg = "Some items failed (exit 3)"
