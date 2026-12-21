@@ -170,4 +170,36 @@ describe("UI Composer", function()
 		end
 		state.main_popup = nil
 	end)
+
+	it("includes Bcc field and passes bcc in send_message", function()
+		local executed_cmd = nil
+		runner.set_mock(function(cmd, callback)
+			executed_cmd = cmd
+			callback(nil, "ok")
+		end)
+
+		composer.open({ bcc = "secret@example.com" })
+		assert.truthy(composer.popups.bcc)
+		assert.equals("secret@example.com", vim.api.nvim_buf_get_lines(composer.popups.bcc.bufnr, 0, -1, false)[1])
+		composer.close()
+
+		composer.send_message({
+			to = "to@example.com",
+			bcc = "secret@example.com",
+			subject = "Test",
+			body = "Hi",
+		}, function() end)
+
+		assert.contains(table.concat(executed_cmd, " "), "--bcc secret@example.com")
+	end)
+
+	it("focuses body on reply mode and to on write mode", function()
+		composer.open({ mode = "write" })
+		assert.equals(composer.popups.to.winid, vim.api.nvim_get_current_win())
+		composer.close()
+
+		composer.open({ mode = "reply", to = "a@example.com", subject = "Re: Hi", body = "> quoted" })
+		assert.equals(composer.popups.body.winid, vim.api.nvim_get_current_win())
+		composer.close()
+	end)
 end)

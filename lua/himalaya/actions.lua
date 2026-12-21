@@ -244,26 +244,79 @@ function M.compose()
 	composer.open({ mode = "write" })
 end
 
-function M.reply()
+local function parse_compose_template(raw)
+	local lines = vim.split((raw or ""):gsub("\r\n", "\n"):gsub("\r", ""), "\n", { plain = true })
+	local hdrs = {}
+	local body_start = 1
+	for i, line in ipairs(lines) do
+		if line == "" then
+			body_start = i + 1
+			break
+		end
+		local k, v = line:match("^([%a][%a%-]*):%s*(.*)$")
+		if k then
+			hdrs[k:lower()] = v
+		end
+		if i == #lines then
+			body_start = #lines + 1
+		end
+	end
+	local body = body_start <= #lines and table.concat(lines, "\n", body_start) or ""
+	return {
+		to = hdrs.to ~= "" and hdrs.to or nil,
+		cc = hdrs.cc ~= "" and hdrs.cc or nil,
+		bcc = hdrs.bcc ~= "" and hdrs.bcc or nil,
+		subject = hdrs.subject ~= "" and hdrs.subject or nil,
+		body = body,
+	}
+end
+
+function M.reply(all)
 	local env = email_mod.get_selected_envelope()
 	if not env then
 		vim.notify("No email selected", vim.log.levels.WARN)
 		return
 	end
 
-	local sender = type(env.from) == "table" and (env.from[1] or env.from) or {}
-	local to_addr = sender.email or sender.name or ""
-	local subj = env.subject or ""
-	if not subj:lower():match("^re:") then
-		subj = "Re: " .. subj
-	end
-
-	composer.open({
-		to = to_addr,
-		subject = subj,
-		mode = "reply",
+	local mode = all and "reply_all" or "reply"
+	message_cli.reply({
 		id = env.id,
-	})
+		mailbox = state.current_folder,
+		account = state.current_account,
+		all = all,
+	}, function(err, raw)
+		if not err and raw and raw ~= "" then
+			local parsed = parse_compose_template(raw)
+			composer.open({
+				to = parsed.to,
+				cc = parsed.cc,
+				bcc = parsed.bcc,
+				subject = parsed.subject,
+				body = parsed.body,
+				mode = mode,
+				id = env.id,
+			})
+			return
+		end
+
+		local sender = type(env.from) == "table" and (env.from[1] or env.from) or {}
+		local to_addr = sender.email or sender.name or ""
+		local subj = env.subject or ""
+		if not subj:lower():match("^re:") then
+			subj = "Re: " .. subj
+		end
+
+		composer.open({
+			to = to_addr,
+			subject = subj,
+			mode = mode,
+			id = env.id,
+		})
+	end)
+end
+
+function M.reply_all()
+	M.reply(true)
 end
 
 function M.forward()
@@ -273,16 +326,33 @@ function M.forward()
 		return
 	end
 
-	local subj = env.subject or ""
-	if not subj:lower():match("^fwd:") then
-		subj = "Fwd: " .. subj
-	end
-
-	composer.open({
-		subject = subj,
-		mode = "forward",
+	message_cli.forward({
 		id = env.id,
-	})
+		mailbox = state.current_folder,
+		account = state.current_account,
+	}, function(err, raw)
+		if not err and raw and raw ~= "" then
+			local parsed = parse_compose_template(raw)
+			composer.open({
+				subject = parsed.subject,
+				body = parsed.body,
+				mode = "forward",
+				id = env.id,
+			})
+			return
+		end
+
+		local subj = env.subject or ""
+		if not subj:lower():match("^fwd:") then
+			subj = "Fwd: " .. subj
+		end
+
+		composer.open({
+			subject = subj,
+			mode = "forward",
+			id = env.id,
+		})
+	end)
 end
 
 function M.search()

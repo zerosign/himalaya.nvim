@@ -102,6 +102,10 @@ function M.reply(opts, callback)
 		table.insert(args, opts.posting_style)
 	end
 
+	if opts.all then
+		table.insert(args, "-A")
+	end
+
 	if opts.subject then
 		table.insert(args, "-s")
 		table.insert(args, opts.subject)

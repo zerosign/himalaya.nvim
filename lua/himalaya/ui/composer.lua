@@ -144,6 +144,25 @@ function M.open(opts)
 		},
 	})
 
+	local bcc_popup = Popup({
+		enter = false,
+		focusable = true,
+		border = {
+			style = border_style,
+			text = {
+				top = " Bcc ",
+				top_align = "left",
+			},
+		},
+		win_options = {
+			wrap = false,
+			number = false,
+			relativenumber = false,
+			signcolumn = "no",
+			colorcolumn = "",
+		},
+	})
+
 	local subject_popup = Popup({
 		enter = false,
 		focusable = true,
@@ -195,8 +214,9 @@ function M.open(opts)
 		},
 		Layout.Box({
 			Layout.Box({
-				Layout.Box(to_popup, { size = "50%" }),
-				Layout.Box(cc_popup, { size = "50%" }),
+				Layout.Box(to_popup, { size = "40%" }),
+				Layout.Box(cc_popup, { size = "30%" }),
+				Layout.Box(bcc_popup, { size = "30%" }),
 			}, { dir = "row", size = 3 }),
 			Layout.Box(subject_popup, { size = 3 }),
 			Layout.Box(body_popup, { grow = 1 }),
@@ -208,6 +228,7 @@ function M.open(opts)
 	M.popups = {
 		to = to_popup,
 		cc = cc_popup,
+		bcc = bcc_popup,
 		subject = subject_popup,
 		body = body_popup,
 	}
@@ -221,6 +242,11 @@ function M.open(opts)
 	if opts.cc then
 		local cc_str = type(opts.cc) == "table" and table.concat(opts.cc, ", ") or opts.cc
 		vim.api.nvim_buf_set_lines(cc_popup.bufnr, 0, -1, false, { cc_str })
+	end
+
+	if opts.bcc then
+		local bcc_str = type(opts.bcc) == "table" and table.concat(opts.bcc, ", ") or opts.bcc
+		vim.api.nvim_buf_set_lines(bcc_popup.bufnr, 0, -1, false, { bcc_str })
 	end
 
 	if opts.subject then
@@ -247,17 +273,20 @@ function M.open(opts)
 	local function get_form_data()
 		local to_lines = vim.api.nvim_buf_get_lines(to_popup.bufnr, 0, -1, false)
 		local cc_lines = vim.api.nvim_buf_get_lines(cc_popup.bufnr, 0, -1, false)
+		local bcc_lines = vim.api.nvim_buf_get_lines(bcc_popup.bufnr, 0, -1, false)
 		local subj_lines = vim.api.nvim_buf_get_lines(subject_popup.bufnr, 0, -1, false)
 		local body_lines = vim.api.nvim_buf_get_lines(body_popup.bufnr, 0, -1, false)
 
 		local to = table.concat(to_lines, " "):gsub("^%s+", ""):gsub("%s+$", "")
 		local cc = table.concat(cc_lines, " "):gsub("^%s+", ""):gsub("%s+$", "")
+		local bcc = table.concat(bcc_lines, " "):gsub("^%s+", ""):gsub("%s+$", "")
 		local subject = table.concat(subj_lines, " "):gsub("^%s+", ""):gsub("%s+$", "")
 		local body = table.concat(body_lines, "\n")
 
 		return {
 			to = to ~= "" and to or nil,
 			cc = cc ~= "" and cc or nil,
+			bcc = bcc ~= "" and bcc or nil,
 			subject = subject ~= "" and subject or nil,
 			body = body,
 			account = state.current_account,
@@ -265,7 +294,7 @@ function M.open(opts)
 	end
 
 	-- Keybindings across all popup windows
-	local order = { to_popup, cc_popup, subject_popup, body_popup }
+	local order = { to_popup, cc_popup, bcc_popup, subject_popup, body_popup }
 
 	for idx, popup in ipairs(order) do
 		local next_popup = order[idx % #order + 1]
@@ -292,8 +321,8 @@ function M.open(opts)
 		-- <C-s> to send
 		vim.keymap.set({ "n", "i" }, "<C-s>", function()
 			local form = get_form_data()
-			if not form.to then
-				vim.notify("Recipient (To) is required", vim.log.levels.WARN)
+			if not (form.to or form.cc or form.bcc) then
+				vim.notify("Recipient (To, Cc, or Bcc) is required", vim.log.levels.WARN)
 				return
 			end
 			vim.notify("Sending email...", vim.log.levels.INFO)
@@ -360,13 +389,14 @@ function M.open(opts)
 		})
 	end
 
-	-- Focus initial window
-	if to_popup.winid and vim.api.nvim_win_is_valid(to_popup.winid) then
-		pcall(vim.api.nvim_set_current_win, to_popup.winid)
+	-- Focus initial window (Body on reply/reply_all, To on write/forward)
+	local initial_popup = (opts.mode == "reply" or opts.mode == "reply_all") and body_popup or to_popup
+	if initial_popup.winid and vim.api.nvim_win_is_valid(initial_popup.winid) then
+		pcall(vim.api.nvim_set_current_win, initial_popup.winid)
 	end
 	vim.schedule(function()
-		if to_popup.winid and vim.api.nvim_win_is_valid(to_popup.winid) then
-			pcall(vim.api.nvim_set_current_win, to_popup.winid)
+		if initial_popup.winid and vim.api.nvim_win_is_valid(initial_popup.winid) then
+			pcall(vim.api.nvim_set_current_win, initial_popup.winid)
 		end
 	end)
 end

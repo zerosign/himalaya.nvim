@@ -33,6 +33,10 @@ local actions = {
 		actions_mod.reply()
 	end,
 
+	reply_all = function()
+		actions_mod.reply_all()
+	end,
+
 	forward = function()
 		actions_mod.forward()
 	end,
